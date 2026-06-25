@@ -13,6 +13,10 @@ import androidx.navigation.navArgument
 import com.tommy.fitify.ui.screens.auth.LoginScreen
 import com.tommy.fitify.ui.screens.auth.RegisterScreen
 import com.tommy.fitify.ui.screens.dashboard.DashboardScreen
+import com.tommy.fitify.ui.screens.dashboard.AICoachScreen
+import com.tommy.fitify.ui.screens.dashboard.SearchScreen
+import com.tommy.fitify.ui.screens.dashboard.SettingsScreen
+import com.tommy.fitify.ui.screens.dashboard.NotificationScreen
 import com.tommy.fitify.ui.screens.summary.SummaryScreen
 import com.tommy.fitify.ui.screens.tracking.TrackingScreen
 import com.tommy.fitify.ui.viewmodels.AuthViewModel
@@ -60,7 +64,41 @@ fun NavGraph(
                 authViewModel = authViewModel,
                 onStartActivity = { type, simulate ->
                     navController.navigate("tracking/$type/$simulate")
+                },
+                onNavigateToSettings = { navController.navigate("settings") },
+                onNavigateToNotifications = { navController.navigate("notifications") },
+                onNavigateToAICoach = { navController.navigate("ai_coach") },
+                onNavigateToSearch = { navController.navigate("search") }
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen(
+                authViewModel = authViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onLogoutSuccess = {
+                    navController.navigate("login") {
+                        popUpTo("dashboard") { inclusive = true }
+                    }
                 }
+            )
+        }
+
+        composable("notifications") {
+            NotificationScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("ai_coach") {
+            AICoachScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("search") {
+            SearchScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
@@ -74,19 +112,33 @@ fun NavGraph(
             val type = backStackEntry.arguments?.getString("type") ?: "RUNNING"
             val simulate = backStackEntry.arguments?.getBoolean("simulate") ?: false
 
-            TrackingScreen(
-                trackingViewModel = trackingViewModel,
-                activityTypeParam = type,
-                isSimulationParam = simulate,
-                onSaveSuccess = { activity ->
-                    navController.navigate("summary/${activity.activityId}") {
-                        popUpTo("tracking/$type/$simulate") { inclusive = true }
+            if (type.uppercase() == "WORKOUT") {
+                com.tommy.fitify.ui.screens.tracking.WorkoutTrackingScreen(
+                    trackingViewModel = trackingViewModel,
+                    onSaveSuccess = { activity ->
+                        navController.navigate("summary/${activity.activityId}") {
+                            popUpTo("tracking/$type/$simulate") { inclusive = true }
+                        }
+                    },
+                    onDiscard = {
+                        navController.popBackStack()
                     }
-                },
-                onDiscard = {
-                    navController.popBackStack()
-                }
-            )
+                )
+            } else {
+                TrackingScreen(
+                    trackingViewModel = trackingViewModel,
+                    activityTypeParam = type,
+                    isSimulationParam = simulate,
+                    onSaveSuccess = { activity ->
+                        navController.navigate("summary/${activity.activityId}") {
+                            popUpTo("tracking/$type/$simulate") { inclusive = true }
+                        }
+                    },
+                    onDiscard = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
 
         composable(

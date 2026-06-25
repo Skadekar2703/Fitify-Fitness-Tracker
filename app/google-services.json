@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "484215021453",
+    "project_id": "fitify-f3bea",
+    "storage_bucket": "fitify-f3bea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:484215021453:android:90e311c570011839ade7c4",
+        "android_client_info": {
+          "package_name": "com.tommy.fitify"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "484215021453-npe6djbsdhe6d0em17fuq0hlrn8ve0dk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tommy.fitify",
+            "certificate_hash": "b7d47a2f5c97bff2b991037e64af33fc7aadb599"
+          }
+        },
+        {
+          "client_id": "484215021453-o8ups93ho5pc9jf5rsr2p67bog3163e4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyByEYAJmOW6teuxu_PBlTqoRe2ObxPSKLA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "484215021453-o8ups93ho5pc9jf5rsr2p67bog3163e4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

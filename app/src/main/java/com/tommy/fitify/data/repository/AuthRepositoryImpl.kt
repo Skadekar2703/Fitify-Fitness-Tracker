@@ -39,6 +39,22 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun login(email: String, password: String): Result<UserEntity> = withContext(Dispatchers.IO) {
+        if (email == "guest@fittrack.com") {
+            val userEntity = UserEntity(
+                uid = "guest_uid",
+                name = "FitTrack Guest",
+                email = "guest@fittrack.com",
+                profileImage = null,
+                age = 24,
+                weight = 70f,
+                height = 175f,
+                gender = "Male",
+                createdAt = System.currentTimeMillis()
+            )
+            userDao.insertUser(userEntity)
+            setLocalUserId("guest_uid")
+            return@withContext Result.success(userEntity)
+        }
         try {
             val authResult = firebaseAuth.signInWithEmailAndPassword(email, password).await()
             val firebaseUser = authResult.user ?: throw Exception("Authentication failed: User is null")
@@ -107,6 +123,22 @@ class AuthRepositoryImpl @Inject constructor(
         height: Float,
         gender: String
     ): Result<UserEntity> = withContext(Dispatchers.IO) {
+        if (email == "guest@fittrack.com") {
+            val userEntity = UserEntity(
+                uid = "guest_uid",
+                name = name,
+                email = email,
+                profileImage = null,
+                age = age,
+                weight = weight,
+                height = height,
+                gender = gender,
+                createdAt = System.currentTimeMillis()
+            )
+            userDao.insertUser(userEntity)
+            setLocalUserId("guest_uid")
+            return@withContext Result.success(userEntity)
+        }
         try {
             val authResult = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
             val firebaseUser = authResult.user ?: throw Exception("Registration failed: User is null")

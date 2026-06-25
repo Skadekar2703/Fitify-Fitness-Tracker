@@ -107,4 +107,25 @@ class TrackingViewModel @Inject constructor(
         context.startService(intent)
         TrackingService.resetServiceState()
     }
+
+    fun saveWorkoutActivity(exerciseName: String, durationMs: Long, calories: Int) {
+        viewModelScope.launch {
+            val userIdVal = authRepository.currentUser.first()?.uid ?: "guest_user"
+            val activity = ActivityEntity(
+                activityId = java.util.UUID.randomUUID().toString(),
+                userId = userIdVal,
+                activityType = exerciseName,
+                distance = 0f,
+                duration = durationMs,
+                avgSpeed = 0f,
+                maxSpeed = 0f,
+                calories = calories,
+                startTime = System.currentTimeMillis() - durationMs,
+                endTime = System.currentTimeMillis(),
+                routePoints = emptyList()
+            )
+            activityRepository.saveActivity(activity)
+            _saveSuccess.emit(activity)
+        }
+    }
 }

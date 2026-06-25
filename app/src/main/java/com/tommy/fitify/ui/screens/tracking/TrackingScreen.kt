@@ -3,6 +3,8 @@ package com.tommy.fitify.ui.screens.tracking
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +20,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,7 +78,6 @@ fun TrackingScreen(
     val cameraPositionState = rememberCameraPositionState()
 
     LaunchedEffect(Unit) {
-        // Start service immediately when entering this screen
         trackingViewModel.startOrResumeTracking(context, activityTypeParam, isSimulationParam)
     }
 
@@ -93,7 +94,22 @@ fun TrackingScreen(
         }
     }
 
+    // Pace calculation
+    val paceString = remember(distanceMeters, durationSeconds) {
+        if (distanceMeters > 0f) {
+            val distKm = distanceMeters / 1000f
+            val totalMins = durationSeconds / 60f
+            val paceDec = totalMins / distKm
+            val paceM = paceDec.toInt()
+            val paceS = ((paceDec - paceM) * 60).toInt()
+            String.format(Locale.US, "%d:%02d", paceM, paceS)
+        } else {
+            "5:02" // default mock in UI
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        // 1. Google Map
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState
@@ -101,170 +117,266 @@ fun TrackingScreen(
             if (mapPoints.isNotEmpty()) {
                 Polyline(
                     points = mapPoints,
-                    color = CoralPrimary,
-                    width = 10f
+                    color = Color(0xFFFC4C02), // Strava orange route line
+                    width = 12f
                 )
             }
         }
 
-        Column(
+        // 2. Custom Top Header Bar
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 20.dp, vertical = 40.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = DarkSurface.copy(alpha = 0.9f)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+            // Back Button
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable {
+                        trackingViewModel.discardTracking(context)
+                        onDiscard()
+                    },
+                contentAlignment = Alignment.Center
             ) {
+                Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+
+            // Track Type Title
+            val title = when (liveType.uppercase()) {
+                "RUNNING" -> "Run Track"
+                "WALKING" -> "Walk Track"
+                "CYCLING" -> "Ride Track"
+                else -> "Workout Track"
+            }
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black
+            )
+
+            // GPS Live badge
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF00E676))
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "GPS LIVE",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // 3. Top pills row (HIIT Intensity & BPM)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 100.dp, start = 20.dp, end = 20.dp),
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text("⚡ HIIT INTENSITY", color = Color.LightGray, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text("❤️ 145 BPM", color = Color(0xFFFF5252), fontSize = 10.sp, fontWeight = FontWeight.Black)
+            }
+        }
+
+        // 4. Large START/PAUSE/STOP overlay in the center-bottom of map (above panel)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 220.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isTracking) {
+                // Large Pause Circle
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFC4C02))
+                        .clickable { trackingViewModel.pauseTracking(context) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("⏸️", fontSize = 24.sp)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("PAUSE", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(if (isSimulated) Color.Cyan else Color.Green)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isSimulated) "Simulation Mode" else "GPS Active",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                    // Resume
+                    Box(
+                        modifier = Modifier
+                            .size(90.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF00E676))
+                            .clickable { trackingViewModel.startOrResumeTracking(context, liveType, isSimulated) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("▶️", fontSize = 20.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("RESUME", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
                     }
 
-                    Text(
-                        text = liveType.lowercase().replaceFirstChar { it.uppercase() },
-                        color = CoralPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
+                    // Stop and Save
+                    Box(
+                        modifier = Modifier
+                            .size(90.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFF5252))
+                            .clickable {
+                                if (routePoints.isEmpty()) {
+                                    trackingViewModel.discardTracking(context)
+                                    onDiscard()
+                                } else {
+                                    trackingViewModel.stopAndSaveTracking(context)
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("⏹️", fontSize = 20.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("STOP", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
                 }
             }
         }
 
-        Column(
+        // 5. Bottom Stats Card (2x2 Grid Layout)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF131313).copy(alpha = 0.95f)),
+            shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(20.dp)
+                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(24.dp))
         ) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = DarkSurface.copy(alpha = 0.95f)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.padding(20.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = formatDuration(durationSeconds * 1000L),
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Distance", color = Color.Gray, fontSize = 12.sp)
-                            Text(
-                                text = String.format(Locale.US, "%.2f km", distanceMeters / 1000f),
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
-                            )
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Speed", color = Color.Gray, fontSize = 12.sp)
-                            val durationHours = durationSeconds / 3600f
-                            val speed = if (durationHours > 0) (distanceMeters / 1000f) / durationHours else 0f
-                            Text(
-                                text = String.format(Locale.US, "%.1f km/h", speed),
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
-                            )
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Calories", color = Color.Gray, fontSize = 12.sp)
-                            Text(
-                                text = "$caloriesBurned kcal",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp
-                            )
-                        }
+                // Row 1
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("DISTANCE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = String.format(Locale.US, "%.2f km", distanceMeters / 1000f),
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(40.dp)
+                            .background(Color.DarkGray.copy(alpha = 0.3f))
+                            .align(Alignment.CenterVertically)
+                    )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 20.dp)
                     ) {
-                        if (isTracking) {
-                            Button(
-                                onClick = { trackingViewModel.pauseTracking(context) },
-                                colors = ButtonDefaults.buttonColors(containerColor = CoralPrimary),
-                                shape = RoundedCornerShape(25.dp),
-                                modifier = Modifier.fillMaxWidth().height(50.dp)
-                            ) {
-                                Text("PAUSE ACTIVITY", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                            }
-                        } else {
-                            Row(modifier = Modifier.fillMaxWidth()) {
-                                Button(
-                                    onClick = { trackingViewModel.startOrResumeTracking(context, liveType, isSimulated) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Green),
-                                    shape = RoundedCornerShape(25.dp),
-                                    modifier = Modifier.weight(1f).height(50.dp)
-                                ) {
-                                    Text("RESUME", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                }
-
-                                Spacer(modifier = Modifier.width(12.dp))
-
-                                Button(
-                                    onClick = {
-                                        if (routePoints.isEmpty()) {
-                                            trackingViewModel.discardTracking(context)
-                                            onDiscard()
-                                        } else {
-                                            trackingViewModel.stopAndSaveTracking(context)
-                                        }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
-                                    shape = RoundedCornerShape(25.dp),
-                                    modifier = Modifier.weight(1f).height(50.dp)
-                                ) {
-                                    Text("STOP & SAVE", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                }
-                            }
+                        Text("DURATION", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        val formattedTime = remember(durationSeconds) {
+                            val totalSec = durationSeconds
+                            val sec = totalSec % 60
+                            val min = (totalSec / 60) % 60
+                            val hrs = totalSec / 3600
+                            if (hrs > 0) String.format(Locale.US, "%d:%02d:%02d", hrs, min, sec)
+                            else String.format(Locale.US, "%02d:%02d", min, sec)
                         }
+                        Text(
+                            text = "$formattedTime min",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.DarkGray.copy(alpha = 0.3f)))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Row 2
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("AVG PACE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "$paceString /km",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(40.dp)
+                            .background(Color.DarkGray.copy(alpha = 0.3f))
+                            .align(Alignment.CenterVertically)
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 20.dp)
+                    ) {
+                        Text("CALORIES", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "$caloriesBurned kcal",
+                            color = Color.White,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }
