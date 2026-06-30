@@ -2,6 +2,7 @@ package com.tommy.fitify.ui.screens.dashboard
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -151,38 +154,61 @@ fun MetricSummarySection(
     activities: Int
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(20.dp)
+            ),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Summary Metrics", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Distance", color = Color.Gray, fontSize = 12.sp)
-                    Text(String.format(Locale.US, "%.2f km", distance), color = CoralPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF16161A), Color(0xFF0F0F12))
+                    )
+                )
+                .padding(20.dp)
+        ) {
+            Column {
+                Text("Summary Metrics", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 0.3.sp)
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Distance", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(String.format(Locale.US, "%.2f km", distance), color = CoralPrimary, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Duration", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(formatDuration(duration), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    }
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Duration", color = Color.Gray, fontSize = 12.sp)
-                    Text(formatDuration(duration), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Calories", color = Color.Gray, fontSize = 12.sp)
-                    Text("$calories kcal", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Activities", color = Color.Gray, fontSize = 12.sp)
-                    Text("$activities", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Spacer(modifier = Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Calories", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("$calories kcal", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Activities", color = Color.Gray, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("$activities", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+                    }
                 }
             }
         }
@@ -192,19 +218,38 @@ fun MetricSummarySection(
 @Composable
 fun PersonalRecordsSection(walk: Float, run: Float, ride: Float) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(20.dp)
+            ),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Personal Records (Max Distance)", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF16161A), Color(0xFF0F0F12))
+                    )
+                )
+                .padding(20.dp)
+        ) {
+            Column {
+                Text("Personal Records (Max Distance)", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 0.3.sp)
+                Spacer(modifier = Modifier.height(18.dp))
 
-            RecordItem(emoji = "🏃", label = "Longest Run", value = String.format(Locale.US, "%.2f km", run))
-            Spacer(modifier = Modifier.height(12.dp))
-            RecordItem(emoji = "🚴", label = "Longest Ride", value = String.format(Locale.US, "%.2f km", ride))
-            Spacer(modifier = Modifier.height(12.dp))
-            RecordItem(emoji = "🚶", label = "Longest Walk", value = String.format(Locale.US, "%.2f km", walk))
+                RecordItem(emoji = "🏃", label = "Longest Run", value = String.format(Locale.US, "%.2f km", run))
+                Spacer(modifier = Modifier.height(14.dp))
+                RecordItem(emoji = "🚴", label = "Longest Ride", value = String.format(Locale.US, "%.2f km", ride))
+                Spacer(modifier = Modifier.height(14.dp))
+                RecordItem(emoji = "🚶", label = "Longest Walk", value = String.format(Locale.US, "%.2f km", walk))
+            }
         }
     }
 }
@@ -217,10 +262,20 @@ fun RecordItem(emoji: String, label: String, value: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(emoji, fontSize = 20.sp, modifier = Modifier.padding(end = 12.dp))
-            Text(label, color = Color.White, fontSize = 14.sp)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.White.copy(alpha = 0.04f))
+                    .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(label, color = Color.LightGray, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text(value, color = CoralPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(value, color = CoralPrimary, fontWeight = FontWeight.Black, fontSize = 16.sp)
     }
 }
 
@@ -231,31 +286,50 @@ fun ChartSection(
     labels: List<String>
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(20.dp)
+            ),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(20.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Spacer(modifier = Modifier.height(16.dp))
-
-            if (data.all { it == 0f }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("No tracking data available for this chart", color = Color.Gray, fontSize = 12.sp)
-                }
-            } else {
-                BarChart(
-                    data = data,
-                    labels = labels,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF16161A), Color(0xFF0F0F12))
+                    )
                 )
+                .padding(20.dp)
+        ) {
+            Column {
+                Text(title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp, letterSpacing = 0.3.sp)
+                Spacer(modifier = Modifier.height(18.dp))
+
+                if (data.all { it == 0f }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("No tracking data available for this chart", color = Color.Gray, fontSize = 12.sp)
+                    }
+                } else {
+                    BarChart(
+                        data = data,
+                        labels = labels,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                    )
+                }
             }
         }
     }

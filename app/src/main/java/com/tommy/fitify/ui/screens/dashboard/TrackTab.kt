@@ -36,11 +36,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.MapLibreMap
+import com.google.android.gms.location.LocationServices
 import com.tommy.fitify.ui.theme.CoralPrimary
 import com.tommy.fitify.ui.theme.DarkSurface
 
@@ -49,10 +55,30 @@ fun TrackTab(
     onStartActivity: (String, Boolean) -> Unit
 ) {
     var selectedType by remember { mutableStateOf("RUNNING") }
-    var isSimulated by remember { mutableStateOf(true) }
+    var isSimulated by remember { mutableStateOf(false) }
 
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(40.7128, -74.0060), 12f) // Default New York
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val mapView = remember { MapView(context) }
+    var mapLibreMapInstance by remember { mutableStateOf<MapLibreMap?>(null) }
+
+    DisposableEffect(lifecycle, mapView) {
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_CREATE -> mapView.onCreate(null)
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            lifecycle.removeObserver(lifecycleObserver)
+            mapView.onDestroy()
+        }
     }
 
     Box(
@@ -60,14 +86,37 @@ fun TrackTab(
             .fillMaxSize()
             .background(Color(0xFF070707))
     ) {
-        // Map Background
-        GoogleMap(
+        AndroidView(
             modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState,
-            uiSettings = MapUiSettings(
-                zoomControlsEnabled = false,
-                compassEnabled = true
-            )
+            factory = {
+                mapView.apply {
+                    getMapAsync { map ->
+                        mapLibreMapInstance = map
+                        map.uiSettings.isCompassEnabled = true
+                        map.uiSettings.isZoomGesturesEnabled = true
+                        map.uiSettings.isScrollGesturesEnabled = true
+
+                        // Default position to India (e.g. New Delhi)
+                        map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(28.6139, 77.2090), 12.0))
+
+                        // Try to center on user's current location in India
+                        try {
+                            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
+                            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                                if (location != null) {
+                                    map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 15.0))
+                                }
+                            }
+                        } catch (e: SecurityException) {
+                            // ignore
+                        }
+
+                        map.setStyle("asset://style.json") { style ->
+                            // Style loaded
+                        }
+                    }
+                }
+            }
         )
 
         // Overlay Setup card

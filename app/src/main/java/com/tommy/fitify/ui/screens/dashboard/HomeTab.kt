@@ -116,72 +116,58 @@ fun HomeHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(CoralPrimary.copy(alpha = 0.2f))
-                    .border(2.dp, CoralPrimary, CircleShape),
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text("👦", fontSize = 24.sp)
+                Text("👦", fontSize = 26.sp)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Good Morning,",
+                    text = "Welcome back,",
                     color = Color.Gray,
-                    fontSize = 14.sp
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
                 )
                 Text(
                     text = userName,
-                    color = CoralPrimary,
+                    color = Color.White,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Black
                 )
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Search
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF131313))
-                    .clickable { onSearchClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("🔍", fontSize = 16.sp)
-            }
-            // Notification Bell
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF131313))
-                    .clickable { onNotificationClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("🔔", fontSize = 16.sp)
-            }
-            // Settings Gear
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF131313))
-                    .clickable { onSettingsClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("⚙️", fontSize = 16.sp)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeaderButton(emoji = "🔍", onClick = onSearchClick)
+            HeaderButton(emoji = "🔔", onClick = onNotificationClick)
+            HeaderButton(emoji = "⚙️", onClick = onSettingsClick)
         }
+    }
+}
+
+@Composable
+fun HeaderButton(emoji: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(emoji, fontSize = 16.sp)
     }
 }
 
@@ -192,41 +178,102 @@ fun AIInsightCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 20.dp)
             .clickable { onClick() }
-            .border(1.dp, Color(0xFFFC4C02).copy(alpha = 0.15f), RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF22130F)
-        )
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(Color(0xFFFC4C02).copy(alpha = 0.3f), Color.Transparent)
+                ),
+                RoundedCornerShape(20.dp)
+            ),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF1E0E0B), Color(0xFF121214))
+                    )
+                )
+                .padding(18.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFC4C02)),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("✨", fontSize = 18.sp)
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFFC4C02).copy(alpha = 0.15f))
+                        .border(1.dp, Color(0xFFFC4C02).copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("✨", fontSize = 18.sp)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = "AI Performance Insight",
+                        color = Color(0xFFFC4C02),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 14.sp,
+                        letterSpacing = 0.3.sp
+                    )
+                    Text(
+                        text = "Great job! You ran 18% farther than last week. Your recovery rate is also improving by 5%. Click to chat with coach.",
+                        color = Color(0xFFE5D5D0),
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
+        }
+    }
+}
+
+@Composable
+fun StatPill(
+    icon: String,
+    label: String,
+    value: String,
+    goal: String,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.03f))
+            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .padding(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(icon, fontSize = 14.sp)
                 Text(
-                    text = "AI Performance Insight",
-                    color = Color(0xFFFC4C02),
+                    text = label,
+                    color = Color.Gray,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Text(
-                    text = "Great job! You ran 18% farther than last week. Your recovery rate is also improving by 5%. Click to chat with coach.",
-                    color = Color(0xFFE5D5D0),
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.padding(top = 4.dp)
+                    letterSpacing = 0.5.sp
                 )
             }
+            Text(
+                text = value,
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = goal,
+                color = accentColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -246,88 +293,81 @@ fun TodayProgressCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(24.dp)),
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(24.dp)
+            ),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF131313))
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF16161A), Color(0xFF0F0F12))
+                    )
+                )
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            ConcentricProgressRings(
-                stepsProgress = (steps.toFloat() / stepsGoal).coerceIn(0f, 1f),
-                caloriesProgress = (kcal.toFloat() / kcalGoal).coerceIn(0f, 1f),
-                distanceProgress = (distance / distanceGoal).coerceIn(0f, 1f),
-                activeProgress = (active.toFloat() / activeGoal).coerceIn(0f, 1f),
-                modifier = Modifier.padding(bottom = 24.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🏃", fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("STEPS", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = String.format(Locale.US, "%,d", steps),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
+                ConcentricProgressRings(
+                    stepsProgress = (steps.toFloat() / stepsGoal).coerceIn(0f, 1f),
+                    caloriesProgress = (kcal.toFloat() / kcalGoal).coerceIn(0f, 1f),
+                    distanceProgress = (distance / distanceGoal).coerceIn(0f, 1f),
+                    activeProgress = (active.toFloat() / activeGoal).coerceIn(0f, 1f),
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatPill(
+                        icon = "🏃",
+                        label = "STEPS",
+                        value = String.format(Locale.US, "%,d", steps),
+                        goal = "Goal ${stepsGoal / 1000}k",
+                        accentColor = Color(0xFFFFB300),
+                        modifier = Modifier.weight(1f)
                     )
-                    Text("Goal 10k", color = Color(0xFFFFB300), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-
-                Column(horizontalAlignment = Alignment.Start) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🔥", fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("KCAL", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = String.format(Locale.US, "%,d", kcal),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text("Goal 1.5k", color = Color(0xFF00E676), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("📍", fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("DISTANCE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = "${distance} km",
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
+                    StatPill(
+                        icon = "🔥",
+                        label = "CALORIES",
+                        value = String.format(Locale.US, "%,d", kcal),
+                        goal = "Goal ${String.format(Locale.US, "%.1f", kcalGoal / 1000f)}k",
+                        accentColor = Color(0xFF00E676),
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.Start) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("⏱️", fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("ACTIVE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Text(
-                        text = "${active} min",
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatPill(
+                        icon = "📍",
+                        label = "DISTANCE",
+                        value = String.format(Locale.US, "%.1f km", distance),
+                        goal = "Goal ${distanceGoal} km",
+                        accentColor = Color(0xFF29B6F6),
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatPill(
+                        icon = "⏱️",
+                        label = "ACTIVE",
+                        value = "$active min",
+                        goal = "Goal $activeGoal min",
+                        accentColor = Color(0xFFAB47BC),
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -498,35 +538,58 @@ fun QuickStartCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val gradient = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFF1E1E22),
+            Color(0xFF121214)
+        )
+    )
     Card(
         modifier = modifier
-            .height(110.dp)
+            .height(115.dp)
             .clickable { onClick() }
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF131313))
+            .border(
+                1.dp,
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.08f),
+                        tintColor.copy(alpha = 0.25f)
+                    )
+                ),
+                RoundedCornerShape(20.dp)
+            ),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(gradient)
+                .padding(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(tintColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.Start
             ) {
-                Text(icon, fontSize = 22.sp)
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tintColor.copy(alpha = 0.12f))
+                        .border(1.dp, tintColor.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(icon, fontSize = 20.sp)
+                }
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp
+                )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
         }
     }
 }
@@ -563,12 +626,29 @@ fun WeeklyActivitySection(weeklyChartData: List<Float>) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.dp, Color.White.copy(alpha = 0.03f), RoundedCornerShape(16.dp)),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF131313)),
-            shape = RoundedCornerShape(16.dp)
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.02f))
+                    ),
+                    RoundedCornerShape(20.dp)
+                ),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(20.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                HomeBarChart(data = chartData, labels = labels, modifier = Modifier.height(150.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF151517), Color(0xFF0E0E10))
+                        )
+                    )
+                    .padding(18.dp)
+            ) {
+                Column {
+                    HomeBarChart(data = chartData, labels = labels, modifier = Modifier.height(150.dp))
+                }
             }
         }
     }
@@ -676,7 +756,13 @@ fun RecommendedCard(
         modifier = Modifier
             .width(220.dp)
             .height(160.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp)),
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(categoryColor.copy(alpha = 0.3f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(20.dp)
+            ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
     ) {

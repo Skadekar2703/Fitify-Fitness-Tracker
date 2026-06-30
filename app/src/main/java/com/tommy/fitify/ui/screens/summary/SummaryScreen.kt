@@ -31,12 +31,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Polyline
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
 import com.tommy.fitify.data.local.entities.ActivityEntity
 import com.tommy.fitify.ui.screens.dashboard.formatDuration
 import com.tommy.fitify.ui.theme.CoralPrimary
@@ -51,12 +68,27 @@ fun SummaryScreen(
     activity: ActivityEntity,
     onDoneClick: () -> Unit
 ) {
-    val mapPoints = activity.routePoints.map { LatLng(it.latitude, it.longitude) }
-    val cameraPositionState = rememberCameraPositionState()
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val mapView = remember { MapView(context) }
+    var mapLibreMapInstance by remember { mutableStateOf<MapLibreMap?>(null) }
 
-    LaunchedEffect(mapPoints) {
-        if (mapPoints.isNotEmpty()) {
-            cameraPositionState.position = CameraPosition.fromLatLngZoom(mapPoints[mapPoints.size / 2], 15f)
+    DisposableEffect(lifecycle, mapView) {
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_CREATE -> mapView.onCreate(null)
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            lifecycle.removeObserver(lifecycleObserver)
+            mapView.onDestroy()
         }
     }
 
@@ -87,25 +119,64 @@ fun SummaryScreen(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            GoogleMap(
+            AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                cameraPositionState = cameraPositionState,
-                uiSettings = MapUiSettings(
-                    zoomControlsEnabled = false,
-                    scrollGesturesEnabled = false,
-                    zoomGesturesEnabled = false,
-                    tiltGesturesEnabled = false,
-                    rotationGesturesEnabled = false
-                )
-            ) {
-                if (mapPoints.isNotEmpty()) {
-                    Polyline(
-                        points = mapPoints,
-                        color = CoralPrimary,
-                        width = 8f
-                    )
+                factory = {
+                    mapView.apply {
+                        getMapAsync { map ->
+                            mapLibreMapInstance = map
+                            map.uiSettings.isZoomGesturesEnabled = true
+                            map.uiSettings.isScrollGesturesEnabled = true
+                            map.uiSettings.isCompassEnabled = false
+
+                            map.setStyle("asset://style.json") { style ->
+                                // Style loaded successfully
+                            }
+                        }
+                    }
+                },
+                update = { view ->
+                    val map = mapLibreMapInstance ?: return@AndroidView
+                    val style = map.style ?: return@AndroidView
+
+                    val routePoints = activity.routePoints
+                    if (routePoints.isNotEmpty()) {
+                        val points = routePoints.map { Point.fromLngLat(it.longitude, it.latitude) }
+                        val lineString = LineString.fromLngLats(points)
+
+                        val source = style.getSourceAs<GeoJsonSource>("route-source")
+                        if (source == null) {
+                            val newSource = GeoJsonSource("route-source", Feature.fromGeometry(lineString))
+                            style.addSource(newSource)
+
+                            val lineLayer = LineLayer("route-layer", "route-source").apply {
+                                setProperties(
+                                    PropertyFactory.lineColor(android.graphics.Color.parseColor("#FF6B00")),
+                                    PropertyFactory.lineWidth(6f),
+                                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND)
+                                )
+                            }
+                            style.addLayer(lineLayer)
+                        } else {
+                            source.setGeoJson(Feature.fromGeometry(lineString))
+                        }
+
+                        // Fit camera bounds around the route points
+                        try {
+                            val boundsBuilder = LatLngBounds.Builder()
+                            routePoints.forEach { pt ->
+                                boundsBuilder.include(LatLng(pt.latitude, pt.longitude))
+                            }
+                            val bounds = boundsBuilder.build()
+                            map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, 50))
+                        } catch (e: Exception) {
+                            val pt = routePoints.first()
+                            map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pt.latitude, pt.longitude), 15.0))
+                        }
+                    }
                 }
-            }
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))

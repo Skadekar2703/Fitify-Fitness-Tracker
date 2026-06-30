@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 class TrackingService : Service() {
 
@@ -168,16 +170,35 @@ class TrackingService : Service() {
         }
     }
 
+    private suspend fun suspendGetLastLocation(): Location? = suspendCoroutine { continuation ->
+        try {
+            fusedLocationProviderClient.lastLocation
+                .addOnSuccessListener { location ->
+                    continuation.resume(location)
+                }
+                .addOnFailureListener {
+                    continuation.resume(null)
+                }
+        } catch (e: SecurityException) {
+            continuation.resume(null)
+        }
+    }
+
     private fun startSimulation() {
         simulatorJob?.cancel()
         simulatorJob = serviceScope.launch {
-            var currentLat = 37.422
-            var currentLng = -122.084
+            var currentLat = 28.6139
+            var currentLng = 77.2090
             if (_routePoints.value.isNotEmpty()) {
                 val lastPoint = _routePoints.value.last()
                 currentLat = lastPoint.latitude
                 currentLng = lastPoint.longitude
             } else {
+                val lastLoc = suspendGetLastLocation()
+                if (lastLoc != null) {
+                    currentLat = lastLoc.latitude
+                    currentLng = lastLoc.longitude
+                }
                 val startPoint = LatLngPoint(currentLat, currentLng, System.currentTimeMillis())
                 _routePoints.value = listOf(startPoint)
             }

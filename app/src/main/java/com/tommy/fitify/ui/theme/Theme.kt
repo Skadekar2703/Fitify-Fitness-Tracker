@@ -5,9 +5,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val CoralPrimary = Color(0xFFFF5722)
-val CoralDark = Color(0xFFC41C00)
-val CoralLight = Color(0xFFFF8A50)
+val CoralPrimary = Color(0xFFFF6B00)
+val CoralDark = Color(0xFFCC5200)
+val CoralLight = Color(0xFFFF8933)
 val DarkBackground = Color(0xFF0F0F0F)
 val DarkSurface = Color(0xFF1A1A1A)
 val DarkSurfaceVariant = Color(0xFF262626)

@@ -45,6 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tommy.fitify.ui.theme.CoralPrimary
+import com.tommy.fitify.ui.theme.CoralLight
+import androidx.compose.ui.graphics.Brush
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.horizontalScroll
@@ -235,13 +237,13 @@ fun AICoachScreen(
             OutlinedTextField(
                 value = textInput,
                 onValueChange = { textInput = it },
-                placeholder = { Text("Ask your AI coach...", color = Color.Gray) },
+                placeholder = { Text("Ask your AI coach...", color = Color.Gray, fontSize = 14.sp) },
                 modifier = Modifier.weight(1f),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color(0xFF131313),
-                    unfocusedContainerColor = Color(0xFF131313),
+                    focusedContainerColor = Color(0xFF121214),
+                    unfocusedContainerColor = Color(0xFF121214),
                     focusedBorderColor = Color(0xFFFC4C02),
-                    unfocusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.05f),
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White
                 ),
@@ -255,7 +257,11 @@ fun AICoachScreen(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFC4C02))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFFFF7E33), Color(0xFFFC4C02))
+                        )
+                    )
                     .clickable {
                         if (textInput.isNotBlank()) {
                             triggerCoachReply(textInput)
@@ -283,8 +289,14 @@ fun SuggestionPill(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF131313))
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+            .background(Color.White.copy(alpha = 0.03f))
+            .border(
+                1.dp,
+                Brush.horizontalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                ),
+                RoundedCornerShape(20.dp)
+            )
             .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
@@ -307,9 +319,14 @@ fun ChatBubble(msg: ChatMessage) {
         if (isAI) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFFC4C02)),
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFFFF7E33), Color(0xFFFC4C02))
+                        )
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Text("✨", fontSize = 14.sp)
@@ -317,36 +334,43 @@ fun ChatBubble(msg: ChatMessage) {
             Spacer(modifier = Modifier.width(8.dp))
         }
 
+        val bubbleShape = RoundedCornerShape(
+            topStart = 16.dp,
+            topEnd = 16.dp,
+            bottomStart = if (isAI) 4.dp else 16.dp,
+            bottomEnd = if (isAI) 16.dp else 4.dp
+        )
+
+        val userGradient = Brush.linearGradient(
+            colors = listOf(Color(0xFFFC4C02), Color(0xFFFF8933))
+        )
+
         Card(
-            shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (isAI) 4.dp else 16.dp,
-                bottomEnd = if (isAI) 16.dp else 4.dp
-            ),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isAI) Color(0xFF131313) else Color(0xFF22130F)
-            ),
+            shape = bubbleShape,
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             modifier = Modifier
-                .width(if (msg.content.length > 30) 260.dp else androidx.compose.ui.unit.Dp.Unspecified)
+                .width(if (msg.content.length > 30) 270.dp else androidx.compose.ui.unit.Dp.Unspecified)
                 .border(
                     width = 1.dp,
-                    color = if (isAI) Color.White.copy(alpha = 0.03f) else Color(0xFFFC4C02).copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(
-                        topStart = 16.dp,
-                        topEnd = 16.dp,
-                        bottomStart = if (isAI) 4.dp else 16.dp,
-                        bottomEnd = if (isAI) 16.dp else 4.dp
-                    )
+                    color = if (isAI) Color.White.copy(alpha = 0.06f) else Color(0xFFFC4C02).copy(alpha = 0.2f),
+                    shape = bubbleShape
                 )
         ) {
-            Text(
-                text = msg.content,
-                color = Color.White,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(14.dp),
-                lineHeight = 18.sp
-            )
+            Box(
+                modifier = Modifier
+                    .background(
+                        if (isAI) Brush.verticalGradient(listOf(Color(0xFF161618), Color(0xFF0F0F10)))
+                        else userGradient
+                    )
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = msg.content,
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            }
         }
     }
 }

@@ -72,8 +72,7 @@ dependencies {
 
     // Location & Maps
     implementation(libs.play.services.location)
-    implementation(libs.play.services.maps)
-    implementation(libs.maps.compose)
+    implementation(libs.maplibre.android)
     implementation(libs.play.services.auth)
 
     // Firebase

@@ -38,16 +38,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.Polyline
-import com.google.maps.android.compose.rememberCameraPositionState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.MapLibreMap
+import com.google.android.gms.location.LocationServices
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
 import com.tommy.fitify.data.local.entities.ActivityEntity
 import com.tommy.fitify.ui.screens.dashboard.formatDuration
 import com.tommy.fitify.ui.theme.CoralPrimary
@@ -74,17 +86,31 @@ fun TrackingScreen(
     val liveType by trackingViewModel.activityType.collectAsState()
     val isSimulated by trackingViewModel.isSimulationMode.collectAsState()
 
-    val mapPoints = routePoints.map { LatLng(it.latitude, it.longitude) }
-    val cameraPositionState = rememberCameraPositionState()
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    val mapView = remember { MapView(context) }
+    var mapLibreMapInstance by remember { mutableStateOf<MapLibreMap?>(null) }
+
+    DisposableEffect(lifecycle, mapView) {
+        val lifecycleObserver = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_CREATE -> mapView.onCreate(null)
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_DESTROY -> mapView.onDestroy()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(lifecycleObserver)
+        onDispose {
+            lifecycle.removeObserver(lifecycleObserver)
+            mapView.onDestroy()
+        }
+    }
 
     LaunchedEffect(Unit) {
         trackingViewModel.startOrResumeTracking(context, activityTypeParam, isSimulationParam)
-    }
-
-    LaunchedEffect(mapPoints) {
-        if (mapPoints.isNotEmpty()) {
-            cameraPositionState.position = CameraPosition.fromLatLngZoom(mapPoints.last(), 17f)
-        }
     }
 
     LaunchedEffect(Unit) {
@@ -109,19 +135,84 @@ fun TrackingScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // 1. Google Map
-        GoogleMap(
+        // 1. MapLibre Map
+        AndroidView(
             modifier = Modifier.fillMaxSize(),
-            cameraPositionState = cameraPositionState
-        ) {
-            if (mapPoints.isNotEmpty()) {
-                Polyline(
-                    points = mapPoints,
-                    color = Color(0xFFFC4C02), // Strava orange route line
-                    width = 12f
-                )
+            factory = {
+                mapView.apply {
+                    getMapAsync { map ->
+                        mapLibreMapInstance = map
+                        map.uiSettings.isCompassEnabled = true
+                        map.uiSettings.isZoomGesturesEnabled = true
+                        map.uiSettings.isRotateGesturesEnabled = true
+                        // Default position to India (e.g. New Delhi)
+                        map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(28.6139, 77.2090), 12.0))
+
+                        // Try to center on user's current location in India
+                        try {
+                            val fusedLocationClient = LocationServices.getFusedLocationProviderClient(context)
+                            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                                if (location != null && routePoints.isEmpty()) {
+                                    map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 16.0))
+                                }
+                            }
+                        } catch (e: SecurityException) {
+                            // ignore
+                        }
+
+                        map.setStyle("asset://style.json") { style ->
+                            // Custom style loaded
+                        }
+                    }
+                }
+            },
+            update = { view ->
+                val map = mapLibreMapInstance ?: return@AndroidView
+                val style = map.style ?: return@AndroidView
+
+                if (routePoints.isNotEmpty()) {
+                    val points = routePoints.map { Point.fromLngLat(it.longitude, it.latitude) }
+                    val lineString = LineString.fromLngLats(points)
+
+                    val pathColorHex = when (liveType.uppercase()) {
+                        "WALKING" -> "#00E676"
+                        "CYCLING" -> "#29B6F6"
+                        else -> "#FF6B00"
+                    }
+
+                    val source = style.getSourceAs<GeoJsonSource>("route-source")
+                    if (source == null) {
+                        val newSource = GeoJsonSource("route-source", Feature.fromGeometry(lineString))
+                        style.addSource(newSource)
+
+                        val lineLayer = LineLayer("route-layer", "route-source").apply {
+                            setProperties(
+                                PropertyFactory.lineColor(android.graphics.Color.parseColor(pathColorHex)),
+                                PropertyFactory.lineWidth(8f),
+                                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                                PropertyFactory.lineCap(Property.LINE_CAP_ROUND)
+                            )
+                        }
+                        style.addLayer(lineLayer)
+                    } else {
+                        source.setGeoJson(Feature.fromGeometry(lineString))
+                        val lineLayer = style.getLayerAs<LineLayer>("route-layer")
+                        lineLayer?.setProperties(
+                            PropertyFactory.lineColor(android.graphics.Color.parseColor(pathColorHex))
+                        )
+                    }
+
+                    // Smooth Camera movement to center on user's live updates
+                    val lastPoint = routePoints.last()
+                    map.animateCamera(
+                        CameraUpdateFactory.newLatLngZoom(
+                            LatLng(lastPoint.latitude, lastPoint.longitude),
+                            16.0
+                        )
+                    )
+                }
             }
-        }
+        )
 
         // 2. Custom Top Header Bar
         Row(
@@ -287,98 +378,152 @@ fun TrackingScreen(
 
         // 5. Bottom Stats Card (2x2 Grid Layout)
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF131313).copy(alpha = 0.95f)),
-            shape = RoundedCornerShape(24.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .padding(20.dp)
-                .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(24.dp))
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f))
+                    ),
+                    RoundedCornerShape(24.dp)
+                ),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF16161A).copy(alpha = 0.9f), Color(0xFF0F0F12).copy(alpha = 0.9f))
+                        )
+                    )
+                    .padding(20.dp)
             ) {
-                // Row 1
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("DISTANCE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = String.format(Locale.US, "%.2f km", distanceMeters / 1000f),
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(40.dp)
-                            .background(Color.DarkGray.copy(alpha = 0.3f))
-                            .align(Alignment.CenterVertically)
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 20.dp)
-                    ) {
-                        Text("DURATION", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        val formattedTime = remember(durationSeconds) {
-                            val totalSec = durationSeconds
-                            val sec = totalSec % 60
-                            val min = (totalSec / 60) % 60
-                            val hrs = totalSec / 3600
-                            if (hrs > 0) String.format(Locale.US, "%d:%02d:%02d", hrs, min, sec)
-                            else String.format(Locale.US, "%02d:%02d", min, sec)
+                Column {
+                    // Row 1
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("DISTANCE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = String.format(Locale.US, "%.2f km", distanceMeters / 1000f),
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Black
+                            )
                         }
-                        Text(
-                            text = "$formattedTime min",
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
+
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(40.dp)
+                                .background(Color.DarkGray.copy(alpha = 0.3f))
+                                .align(Alignment.CenterVertically)
                         )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 20.dp)
+                        ) {
+                            Text("DURATION", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            val formattedTime = remember(durationSeconds) {
+                                val totalSec = durationSeconds
+                                val sec = totalSec % 60
+                                val min = (totalSec / 60) % 60
+                                val hrs = totalSec / 3600
+                                if (hrs > 0) String.format(Locale.US, "%d:%02d:%02d", hrs, min, sec)
+                                else String.format(Locale.US, "%02d:%02d", min, sec)
+                            }
+                            Text(
+                                text = "$formattedTime min",
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.DarkGray.copy(alpha = 0.3f)))
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Row 2
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("AVG PACE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "$paceString /km",
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(40.dp)
+                                .background(Color.DarkGray.copy(alpha = 0.3f))
+                                .align(Alignment.CenterVertically)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 20.dp)
+                        ) {
+                            Text("CALORIES", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "$caloriesBurned kcal",
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Black
+                            )
+                        }
                     }
                 }
+            }
+        }
 
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color.DarkGray.copy(alpha = 0.3f)))
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Row 2
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("AVG PACE", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "$paceString /km",
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(40.dp)
-                            .background(Color.DarkGray.copy(alpha = 0.3f))
-                            .align(Alignment.CenterVertically)
-                    )
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 20.dp)
-                    ) {
-                        Text("CALORIES", color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            text = "$caloriesBurned kcal",
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
-                }
+        // 6. Current Location Center Button
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 240.dp, end = 20.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF131313).copy(alpha = 0.9f))
+                    .border(1.dp, Color.White.copy(alpha = 0.15f), CircleShape)
+                    .clickable {
+                        if (routePoints.isNotEmpty()) {
+                            val lastPoint = routePoints.last()
+                            mapLibreMapInstance?.animateCamera(
+                                CameraUpdateFactory.newLatLngZoom(
+                                    LatLng(lastPoint.latitude, lastPoint.longitude),
+                                    17.0
+                                )
+                            )
+                        } else {
+                            Toast.makeText(context, "Waiting for GPS signal...", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "🎯",
+                    fontSize = 20.sp,
+                    color = Color.White
+                )
             }
         }
     }
